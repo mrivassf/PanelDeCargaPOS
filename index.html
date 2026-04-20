@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartFran Cloud — Iniciando turno</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #080b14;
+  --bg2: #0d1120;
+  --bg3: #121826;
+  --purple: #7c4dff;
+  --purple2: #9c6fff;
+  --purple3: rgba(124,77,255,0.12);
+  --purple4: rgba(124,77,255,0.06);
+  --green: #00e5a0;
+  --green2: rgba(0,229,160,0.15);
+  --amber: #ffb547;
+  --amber2: rgba(255,181,71,0.12);
+  --red: #ff5c6c;
+  --red2: rgba(255,92,108,0.12);
+  --red3: rgba(255,92,108,0.06);
+  --white: #f0f2ff;
+  --muted: rgba(240,242,255,0.45);
+  --dim: rgba(240,242,255,0.18);
+  --border: rgba(124,77,255,0.2);
+  --border2: rgba(240,242,255,0.06);
+  --border-red: rgba(255,92,108,0.3);
+  --border-amber: rgba(255,181,71,0.3);
+}
+
+html, body { height: 100%; background: var(--bg); font-family: 'Sora', sans-serif; color: var(--white); overflow: hidden; }
+
+.bg-grid {
+  position: fixed; inset: 0; z-index: 0;
+  background-image: linear-gradient(rgba(124,77,255,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(124,77,255,0.04) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+.bg-glow { position: fixed; width: 600px; height: 600px; border-radius: 50%; filter: blur(120px); pointer-events: none; z-index: 0; }
+.glow-purple { background: radial-gradient(circle, rgba(124,77,255,0.18) 0%, transparent 70%); top: -100px; left: 50%; transform: translateX(-50%); transition: background 0.8s; }
+.glow-red { background: radial-gradient(circle, rgba(255,92,108,0.12) 0%, transparent 70%); bottom: -100px; right: -100px; opacity: 0; transition: opacity 0.8s; }
+
+.screen { position: relative; z-index: 1; height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; }
+
+/* LOGO */
+.logo-block { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-bottom: 32px; animation: fadeDown 0.6s ease both; }
+@keyframes fadeDown { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: translateY(0); } }
+.logo-mark {
+  width: 64px; height: 64px; border-radius: 18px;
+  background: linear-gradient(135deg, var(--purple) 0%, var(--purple2) 100%);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px; font-weight: 700; color: white; letter-spacing: -1px;
+  box-shadow: 0 0 40px rgba(124,77,255,0.5), 0 0 0 1px rgba(255,255,255,0.1);
+  position: relative; overflow: hidden; transition: box-shadow 0.6s;
+}
+.logo-mark.error-state { box-shadow: 0 0 40px rgba(255,92,108,0.4), 0 0 0 1px rgba(255,92,108,0.2); }
+.logo-shimmer { position: absolute; width: 30px; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.25), transparent); animation: shimmer 2.5s infinite; }
+@keyframes shimmer { 0% { left: -40px; } 60%, 100% { left: 100px; } }
+.logo-name { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+.logo-name span { color: var(--purple2); }
+.logo-sub { font-size: 12px; color: var(--muted); letter-spacing: 0.3px; }
+
+/* CARD */
+.card {
+  width: 100%; max-width: 500px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 26px 26px 22px;
+  box-shadow: 0 0 0 1px rgba(255,255,255,0.03), 0 24px 64px rgba(0,0,0,0.5);
+  animation: fadeUp 0.5s 0.2s ease both;
+  transition: border-color 0.6s;
+}
+.card.error-card { border-color: var(--border-red); }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+.card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+.card-title { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 6px var(--green); animation: pulse 1.5s infinite; transition: background 0.4s, box-shadow 0.4s; }
+.live-dot.error { background: var(--red); box-shadow: 0 0 6px var(--red); animation: none; }
+.live-dot.paused { background: var(--amber); box-shadow: 0 0 6px var(--amber); animation: none; }
+@keyframes pulse { 0%,100% { opacity:1; transform:scale(1); } 50% { opacity:0.5; transform:scale(0.8); } }
+
+.pct-badge {
+  font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 500;
+  color: var(--purple2); background: var(--purple3); padding: 3px 10px;
+  border-radius: 20px; border: 1px solid var(--border); min-width: 54px;
+  text-align: center; transition: all 0.3s;
+}
+.pct-badge.error { color: var(--red); background: var(--red2); border-color: var(--border-red); }
+
+.progress-track { height: 4px; background: rgba(255,255,255,0.06); border-radius: 99px; overflow: hidden; margin-bottom: 18px; }
+.progress-fill {
+  height: 100%; border-radius: 99px;
+  background: linear-gradient(90deg, var(--purple) 0%, var(--green) 100%);
+  width: 0%; transition: width 0.6s cubic-bezier(0.4,0,0.2,1), background 0.5s;
+  position: relative; overflow: hidden;
+}
+.progress-fill.error-bar { background: linear-gradient(90deg, var(--purple) 0%, var(--red) 100%); }
+.progress-fill::after { content: ''; position: absolute; top: 0; right: 0; width: 40px; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4)); animation: sweep 1.2s ease infinite; }
+@keyframes sweep { 0% { opacity:0; } 50% { opacity:1; } 100% { opacity:0; transform: translateX(20px); } }
+
+/* PROCESS LIST */
+.process-list { display: flex; flex-direction: column; gap: 3px; max-height: 280px; overflow-y: auto; scrollbar-width: none; }
+.process-list::-webkit-scrollbar { display: none; }
+
+.process-item { display: flex; align-items: center; gap: 11px; padding: 8px 11px; border-radius: 10px; transition: all 0.35s ease; opacity: 0; transform: translateX(-8px); border: 1px solid transparent; }
+.process-item.visible { opacity: 1; transform: translateX(0); }
+.process-item.done { background: rgba(0,229,160,0.04); border-color: rgba(0,229,160,0.1); }
+.process-item.running { background: var(--purple4); border-color: var(--border); }
+.process-item.failed { background: var(--red3); border-color: var(--border-red); animation: shake 0.4s ease; }
+.process-item.retrying { background: rgba(255,181,71,0.05); border-color: var(--border-amber); }
+.process-item.skipped { background: rgba(255,181,71,0.04); border-color: var(--border-amber); opacity: 0.7; }
+.process-item.pending { opacity: 0.28; }
+
+@keyframes shake {
+  0%,100% { transform: translateX(0); }
+  20% { transform: translateX(-5px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(3px); }
+}
+
+.step-icon { width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; transition: all 0.3s; }
+.step-icon.done-icon { background: var(--green2); color: var(--green); }
+.step-icon.run-icon { background: var(--purple3); color: var(--purple2); }
+.step-icon.fail-icon { background: var(--red2); color: var(--red); }
+.step-icon.retry-icon { background: var(--amber2); color: var(--amber); }
+.step-icon.skip-icon { background: rgba(255,181,71,0.08); color: var(--amber); }
+.step-icon.pend-icon { background: rgba(255,255,255,0.04); color: var(--dim); }
+
+.spinner { width: 13px; height: 13px; border: 2px solid rgba(124,77,255,0.25); border-top-color: var(--purple2); border-radius: 50%; animation: spin 0.7s linear infinite; }
+.spinner.amber { border-color: rgba(255,181,71,0.2); border-top-color: var(--amber); }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.step-text { flex: 1; min-width: 0; }
+.step-label { font-size: 13px; font-weight: 500; color: var(--white); line-height: 1.2; }
+.step-label.muted { color: var(--muted); font-weight: 400; }
+.step-label.red { color: var(--red); }
+.step-label.amber { color: var(--amber); }
+.step-tech { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--dim); margin-top: 1px; }
+.step-error-msg { font-size: 11px; color: rgba(255,92,108,0.7); margin-top: 2px; font-family: 'JetBrains Mono', monospace; }
+.step-retry-msg { font-size: 11px; color: rgba(255,181,71,0.7); margin-top: 2px; font-family: 'JetBrains Mono', monospace; }
+
+.step-status { font-size: 11px; font-weight: 500; font-family: 'JetBrains Mono', monospace; flex-shrink: 0; white-space: nowrap; }
+.step-status.ok { color: var(--green); }
+.step-status.working { color: var(--purple2); }
+.step-status.fail { color: var(--red); }
+.step-status.retry { color: var(--amber); }
+.step-status.skip { color: var(--amber); opacity: 0.7; }
+.step-status.wait { color: var(--dim); }
+
+/* ERROR BANNER */
+.error-banner {
+  margin-top: 14px;
+  background: var(--red3);
+  border: 1px solid var(--border-red);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: none;
+  animation: fadeUp 0.3s ease both;
+}
+.error-banner.show { display: block; }
+.error-banner-top { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.error-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+.error-title { font-size: 13px; font-weight: 600; color: var(--red); margin-bottom: 3px; }
+.error-desc { font-size: 12px; color: var(--muted); line-height: 1.5; }
+.error-code { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: rgba(255,92,108,0.5); margin-top: 6px; }
+.error-actions { display: flex; gap: 8px; }
+.btn-retry {
+  flex: 1; padding: 9px;
+  background: rgba(255,92,108,0.15); border: 1px solid var(--border-red);
+  color: var(--red); border-radius: 8px;
+  font-family: 'Sora', sans-serif; font-size: 12px; font-weight: 600;
+  cursor: pointer; transition: all 0.2s;
+}
+.btn-retry:hover { background: rgba(255,92,108,0.25); }
+.btn-skip {
+  padding: 9px 16px;
+  background: rgba(255,181,71,0.08); border: 1px solid var(--border-amber);
+  color: var(--amber); border-radius: 8px;
+  font-family: 'Sora', sans-serif; font-size: 12px; font-weight: 600;
+  cursor: pointer; transition: all 0.2s;
+}
+.btn-skip:hover { background: rgba(255,181,71,0.15); }
+.btn-skip:disabled { opacity: 0.35; cursor: not-allowed; }
+
+/* BOTTOM */
+.bottom-info { width: 100%; max-width: 500px; margin-top: 16px; display: flex; align-items: center; justify-content: space-between; animation: fadeUp 0.5s 0.4s ease both; }
+.turno-info { font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 2px; }
+.turno-info strong { color: var(--white); font-weight: 500; }
+.version-tag { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--dim); background: rgba(255,255,255,0.04); padding: 4px 10px; border-radius: 20px; border: 1px solid var(--border2); }
+
+/* READY */
+.ready-overlay { position: fixed; inset: 0; z-index: 10; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; opacity: 0; pointer-events: none; transition: opacity 0.5s ease; }
+.ready-overlay.show { opacity: 1; pointer-events: all; }
+.ready-check { width: 80px; height: 80px; border-radius: 50%; background: radial-gradient(circle, var(--green2), transparent); border: 2px solid var(--green); display: flex; align-items: center; justify-content: center; font-size: 32px; color: var(--green); box-shadow: 0 0 40px rgba(0,229,160,0.3); animation: popIn 0.4s cubic-bezier(0.34,1.56,0.64,1) both; }
+@keyframes popIn { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.ready-title { font-size: 22px; font-weight: 700; text-align: center; }
+.ready-sub { font-size: 13px; color: var(--muted); text-align: center; line-height: 1.6; }
+.ready-warn { font-size: 12px; color: var(--amber); background: var(--amber2); border: 1px solid var(--border-amber); border-radius: 8px; padding: 8px 14px; display: none; }
+.ready-warn.show { display: block; }
+.ready-btn { margin-top: 6px; padding: 13px 36px; background: linear-gradient(135deg, var(--purple), var(--purple2)); color: white; border: none; border-radius: 12px; font-family: 'Sora', sans-serif; font-size: 15px; font-weight: 600; cursor: pointer; box-shadow: 0 6px 24px rgba(124,77,255,0.4); transition: all 0.2s; }
+.ready-btn:hover { transform: translateY(-2px); }
+
+.demo-controls {
+  position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 8px; z-index: 20;
+}
+.demo-btn {
+  padding: 7px 14px;
+  background: rgba(255,255,255,0.06); border: 1px solid var(--border2);
+  border-radius: 8px; color: var(--muted);
+  font-family: 'Sora', sans-serif; font-size: 11px; font-weight: 500;
+  cursor: pointer; transition: all 0.2s; white-space: nowrap;
+}
+.demo-btn:hover { background: rgba(255,255,255,0.1); color: var(--white); }
+.demo-btn.active-demo { border-color: var(--purple2); color: var(--purple2); background: var(--purple3); }
+</style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="bg-glow glow-purple" id="glowPurple"></div>
+<div class="bg-glow glow-red" id="glowRed"></div>
+
+<div class="screen">
+  <div class="logo-block">
+    <div class="logo-mark" id="logoMark">
+      SF
+      <div class="logo-shimmer"></div>
+    </div>
+    <div class="logo-name">smart<span>fran</span> cloud</div>
+    <div class="logo-sub" id="logoSub">Punto de Venta · Iniciando turno TUR 0081</div>
+  </div>
+
+  <div class="card" id="mainCard">
+    <div class="card-header">
+      <div class="card-title">
+        <div class="live-dot" id="liveDot"></div>
+        <span id="cardTitleText">Inicializando sistema</span>
+      </div>
+      <div class="pct-badge" id="pctBadge">0%</div>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+    <div class="process-list" id="processList"></div>
+
+    <div class="error-banner" id="errorBanner">
+      <div class="error-banner-top">
+        <div class="error-icon">⚠</div>
+        <div>
+          <div class="error-title" id="errorTitle">Error de conexión</div>
+          <div class="error-desc" id="errorDesc">No se pudo completar el proceso. Podés reintentar o continuar omitiendo este servicio.</div>
+          <div class="error-code" id="errorCode"></div>
+        </div>
+      </div>
+      <div class="error-actions">
+        <button class="btn-retry" id="btnRetry" onclick="retryStep()">↺ Reintentar</button>
+        <button class="btn-skip" id="btnSkip" onclick="skipStep()">Omitir</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-info">
+    <div class="turno-info">
+      <div><strong>Mariela RivasAnt</strong> · Francisco Grido Mendiolaza</div>
+      <div>POS1 · <span id="liveClock">10:05</span></div>
+    </div>
+    <div class="version-tag">v2.4.1</div>
+  </div>
+</div>
+
+<!-- READY -->
+<div class="ready-overlay" id="readyOverlay">
+  <div class="ready-check">✓</div>
+  <div class="ready-title" id="readyTitle">Sistema listo</div>
+  <div class="ready-sub" id="readySub">Todos los servicios inicializados correctamente.</div>
+  <div class="ready-warn" id="readyWarn"></div>
+  <button class="ready-btn" onclick="goToPos()">Ingresar al panel de venta →</button>
+</div>
+
+<!-- DEMO CONTROLS -->
+<div class="demo-controls">
+  <div class="demo-btn active-demo" id="demoOk" onclick="setDemo('ok')">✓ Sin errores</div>
+  <div class="demo-btn" id="demoFail" onclick="setDemo('fail')">✕ Fallo crítico</div>
+  <div class="demo-btn" id="demoRetry" onclick="setDemo('retry')">↺ Reintento exitoso</div>
+  <div class="demo-btn" id="demoSkip" onclick="setDemo('skip')">⚠ Omisión y avance</div>
+</div>
+
+<script>
+/* ──────────────────────────────────────────────
+   PROCESSES — escalable: solo agregar objetos
+─────────────────────────────────────────────── */
+const PROCESSES = [
+  { key:'lottie',    label:'Inicializando interfaz',           tech:'lottie.min.js · assets/ui',             icon:'⬡', duration:700,  critical:false },
+  { key:'print',     label:'Configurando impresión',           tech:'JSPrintManager · COM bridge',            icon:'⎙', duration:600,  critical:false },
+  { key:'update',    label:'Verificando actualizaciones',      tech:'GET /api/GetLastUpdate',                 icon:'↻', duration:900,  critical:false },
+  { key:'franchise', label:'Obteniendo datos de franquicia',   tech:'GET /api/GetByFranchise',                icon:'◈', duration:1100, critical:true  },
+  { key:'config',    label:'Cargando configuración base',      tech:'GET /api/Item?defaults=true',            icon:'⚙', duration:700,  critical:true  },
+  { key:'extended',  label:'Obteniendo información extendida', tech:'GET /api/Item?includeExtendedInfo=true', icon:'⊞', duration:900,  critical:false },
+  { key:'session',   label:'Inicializando sesión',             tech:'POST /auth/GUID/session',                icon:'◎', duration:600,  critical:true  },
+  { key:'sync',      label:'Sincronizando datos',              tech:'batch · 12 requests pendientes',        icon:'⇌', duration:1200, critical:false }
+];
+
+const ERROR_SCENARIOS = {
+  fail:  { stepIndex: 3, willRetrySucceed: false, canSkip: false },
+  retry: { stepIndex: 4, willRetrySucceed: true,  canSkip: true  },
+  skip:  { stepIndex: 5, willRetrySucceed: false,  canSkip: true  },
+  ok:    { stepIndex: -1 }
+};
+
+const ERROR_MESSAGES = {
+  franchise: { title:'Error al obtener datos de franquicia', desc:'El servidor no respondió en el tiempo esperado. Este servicio es crítico para operar.', code:'ERR_TIMEOUT · HTTP 504 · GET /api/GetByFranchise' },
+  config:    { title:'Error al cargar configuración',        desc:'No se pudo obtener la configuración base. Podés reintentar o continuar con valores por defecto.', code:'ERR_NETWORK · HTTP 503 · GET /api/Item?defaults=true' },
+  extended:  { title:'Información extendida no disponible',  desc:'No se pudo obtener información extendida. Este servicio no es crítico y puede omitirse.', code:'ERR_CONN_REFUSED · HTTP 503 · GET /api/Item?includeExtendedInfo' }
+};
+
+let demoMode = 'ok';
+let currentStep = -1;
+let completedSteps = 0;
+let failedStep = -1;
+let retryCount = 0;
+let skippedSteps = [];
+let paused = false;
+
+function setDemo(mode) {
+  demoMode = mode;
+  ['ok','fail','retry','skip'].forEach(m => {
+    document.getElementById('demo' + m.charAt(0).toUpperCase() + m.slice(1))?.classList.remove('active-demo');
+  });
+  document.getElementById('demo' + mode.charAt(0).toUpperCase() + mode.slice(1)).classList.add('active-demo');
+  restart();
+}
+
+function renderList() {
+  const list = document.getElementById('processList');
+  list.innerHTML = PROCESSES.map((p, i) => `
+    <div class="process-item pending" id="item-${i}">
+      <div class="step-icon pend-icon" id="icon-${i}"><span id="icon-inner-${i}">${p.icon}</span></div>
+      <div class="step-text">
+        <div class="step-label muted" id="label-${i}">${p.label}</div>
+        <div class="step-tech" id="tech-${i}">${p.tech}</div>
+        <div id="msg-${i}" style="display:none"></div>
+      </div>
+      <div class="step-status wait" id="status-${i}">—</div>
+    </div>
+  `).join('');
+}
+
+function setProgress(pct, isError) {
+  const fill = document.getElementById('progressFill');
+  fill.style.width = pct + '%';
+  fill.className = 'progress-fill' + (isError ? ' error-bar' : '');
+  const badge = document.getElementById('pctBadge');
+  badge.textContent = Math.round(pct) + '%';
+  badge.className = 'pct-badge' + (isError ? ' error' : '');
+}
+
+function setErrorUI(show) {
+  document.getElementById('mainCard').className = 'card' + (show ? ' error-card' : '');
+  document.getElementById('logoMark').className = 'logo-mark' + (show ? ' error-state' : '');
+  document.getElementById('glowRed').style.opacity = show ? '1' : '0';
+  const dot = document.getElementById('liveDot');
+  dot.className = 'live-dot' + (show ? ' error' : (paused ? ' paused' : ''));
+  document.getElementById('cardTitleText').textContent = show ? 'Error de inicialización' : 'Inicializando sistema';
+}
+
+function showErrorBanner(stepIdx) {
+  const proc = PROCESSES[stepIdx];
+  const msgs = ERROR_MESSAGES[proc.key] || { title:'Error de conexión', desc:'No se pudo completar el proceso.', code:'' };
+  document.getElementById('errorTitle').textContent = msgs.title;
+  document.getElementById('errorDesc').textContent = msgs.desc;
+  document.getElementById('errorCode').textContent = msgs.code;
+  const scenario = ERROR_SCENARIOS[demoMode];
+  document.getElementById('btnSkip').disabled = !scenario.canSkip;
+  document.getElementById('errorBanner').classList.add('show');
+}
+
+function hideErrorBanner() {
+  document.getElementById('errorBanner').classList.remove('show');
+}
+
+function markRunning(i) {
+  const item = document.getElementById('item-' + i);
+  item.classList.remove('pending'); item.classList.add('visible','running');
+  document.getElementById('icon-' + i).className = 'step-icon run-icon';
+  document.getElementById('icon-inner-' + i).innerHTML = '<div class="spinner"></div>';
+  document.getElementById('label-' + i).className = 'step-label';
+  document.getElementById('status-' + i).className = 'step-status working';
+  document.getElementById('status-' + i).textContent = 'cargando';
+  document.getElementById('msg-' + i).style.display = 'none';
+  item.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+function markDone(i) {
+  const item = document.getElementById('item-' + i);
+  item.className = 'process-item visible done';
+  document.getElementById('icon-' + i).className = 'step-icon done-icon';
+  document.getElementById('icon-inner-' + i).textContent = '✓';
+  document.getElementById('label-' + i).className = 'step-label';
+  document.getElementById('status-' + i).className = 'step-status ok';
+  document.getElementById('status-' + i).textContent = 'listo';
+  document.getElementById('msg-' + i).style.display = 'none';
+}
+
+function markFailed(i) {
+  const item = document.getElementById('item-' + i);
+  item.className = 'process-item visible failed';
+  document.getElementById('icon-' + i).className = 'step-icon fail-icon';
+  document.getElementById('icon-inner-' + i).textContent = '✕';
+  document.getElementById('label-' + i).className = 'step-label red';
+  document.getElementById('status-' + i).className = 'step-status fail';
+  document.getElementById('status-' + i).textContent = 'error';
+  const msgEl = document.getElementById('msg-' + i);
+  msgEl.className = 'step-error-msg'; msgEl.textContent = 'Timeout · no se pudo conectar';
+  msgEl.style.display = 'block';
+}
+
+function markRetrying(i, attempt) {
+  const item = document.getElementById('item-' + i);
+  item.className = 'process-item visible retrying';
+  document.getElementById('icon-' + i).className = 'step-icon retry-icon';
+  document.getElementById('icon-inner-' + i).innerHTML = '<div class="spinner amber"></div>';
+  document.getElementById('label-' + i).className = 'step-label amber';
+  document.getElementById('status-' + i).className = 'step-status retry';
+  document.getElementById('status-' + i).textContent = `reintento ${attempt}`;
+  const msgEl = document.getElementById('msg-' + i);
+  msgEl.className = 'step-retry-msg'; msgEl.textContent = `Intentando de nuevo...`;
+  msgEl.style.display = 'block';
+}
+
+function markSkipped(i) {
+  const item = document.getElementById('item-' + i);
+  item.className = 'process-item visible skipped';
+  document.getElementById('icon-' + i).className = 'step-icon skip-icon';
+  document.getElementById('icon-inner-' + i).textContent = '⚠';
+  document.getElementById('label-' + i).className = 'step-label amber';
+  document.getElementById('status-' + i).className = 'step-status skip';
+  document.getElementById('status-' + i).textContent = 'omitido';
+  const msgEl = document.getElementById('msg-' + i);
+  msgEl.className = 'step-retry-msg'; msgEl.textContent = 'Continuando sin este servicio';
+  msgEl.style.display = 'block';
+}
+
+function runStep(index) {
+  if (index >= PROCESSES.length) { setTimeout(finish, 400); return; }
+  currentStep = index;
+  const proc = PROCESSES[index];
+  const scenario = ERROR_SCENARIOS[demoMode];
+  markRunning(index);
+
+  setTimeout(() => {
+    if (scenario.stepIndex === index) {
+      // THIS step fails
+      markFailed(index);
+      failedStep = index;
+      paused = true;
+      setErrorUI(true);
+      showErrorBanner(index);
+      // update dot to error
+    } else {
+      markDone(index);
+      completedSteps++;
+      setProgress((completedSteps / PROCESSES.length) * 100, false);
+      setTimeout(() => runStep(index + 1), 150);
+    }
+  }, proc.duration);
+}
+
+function retryStep() {
+  if (failedStep < 0) return;
+  hideErrorBanner();
+  retryCount++;
+  const scenario = ERROR_SCENARIOS[demoMode];
+  const i = failedStep;
+  markRetrying(i, retryCount);
+  setErrorUI(false);
+  document.getElementById('liveDot').className = 'live-dot paused';
+
+  setTimeout(() => {
+    if (scenario.willRetrySucceed) {
+      markDone(i);
+      completedSteps++;
+      setProgress((completedSteps / PROCESSES.length) * 100, false);
+      paused = false; failedStep = -1; retryCount = 0;
+      document.getElementById('liveDot').className = 'live-dot';
+      setTimeout(() => runStep(i + 1), 200);
+    } else {
+      markFailed(i);
+      setErrorUI(true);
+      showErrorBanner(i);
+    }
+  }, 1400);
+}
+
+function skipStep() {
+  if (failedStep < 0) return;
+  const i = failedStep;
+  skippedSteps.push(PROCESSES[i].label);
+  markSkipped(i);
+  hideErrorBanner();
+  setErrorUI(false);
+  paused = false; failedStep = -1; retryCount = 0;
+  completedSteps++;
+  document.getElementById('liveDot').className = 'live-dot';
+  setProgress((completedSteps / PROCESSES.length) * 100, false);
+  setTimeout(() => runStep(i + 1), 200);
+}
+
+function finish() {
+  const overlay = document.getElementById('readyOverlay');
+  const warn = document.getElementById('readyWarn');
+  if (skippedSteps.length > 0) {
+    document.getElementById('readyTitle').textContent = 'Sistema iniciado con advertencias';
+    document.getElementById('readySub').textContent = 'Algunos servicios no pudieron cargarse. El panel de venta está disponible con funcionalidad reducida.';
+    warn.className = 'ready-warn show';
+    warn.textContent = '⚠ Servicios omitidos: ' + skippedSteps.join(', ');
+  } else {
+    document.getElementById('readyTitle').textContent = 'Sistema listo';
+    document.getElementById('readySub').textContent = 'Todos los servicios inicializados correctamente. El panel de venta está habilitado.';
+    warn.className = 'ready-warn';
+  }
+  overlay.classList.add('show');
+}
+
+function goToPos() {
+  alert('Redirigiendo al panel de venta...\n(En producción navega al POS)');
+}
+
+function restart() {
+  document.getElementById('readyOverlay').classList.remove('show');
+  document.getElementById('errorBanner').classList.remove('show');
+  setErrorUI(false);
+  document.getElementById('liveDot').className = 'live-dot';
+  document.getElementById('cardTitleText').textContent = 'Inicializando sistema';
+  currentStep = -1; completedSteps = 0; failedStep = -1; retryCount = 0; skippedSteps = []; paused = false;
+  setProgress(0, false);
+  renderList();
+  setTimeout(() => runStep(0), 700);
+}
+
+function updateClock() {
+  const now = new Date();
+  document.getElementById('liveClock').textContent = now.toLocaleTimeString('es-AR', { hour:'2-digit', minute:'2-digit' });
+}
+
+renderList();
+setInterval(updateClock, 1000);
+updateClock();
+setTimeout(() => runStep(0), 800);
+</script>
+</body>
+</html>
